@@ -63,7 +63,7 @@ def _beam_bars(b, h, cover, tie, top, bot, scale):
 
 def _res(reason, **kw):
     r = dict(K0=np.nan, V1=np.nan, V2=np.nan, ISD2=np.nan, ISDstorey=np.nan, Vpeak=np.nan,
-             Wt=np.nan, end_drift=np.nan, reason=reason, post_bad=0)
+             Wt=np.nan, end_drift=np.nan, reason=reason, post_bad=0, V_end=np.nan, ISD_end=np.nan)
     r.update(kw)
     return r
 
@@ -148,8 +148,11 @@ def run_frame3(frame, fc_cyl, fy, DL, k_conf=1.25, b_hard=0.01, eps_c0=0.002, co
         isd.append([(u[s+1]-u[s])/hs[s]*100 for s in range(3)])
     drift, shear, isd = np.array(drift), np.array(shear), np.array(isd)
     Wt = float(sum(W))
-    if drift[-1] < 2.0:
-        return _res(4, end_drift=drift[-1], Wt=Wt, Vpeak=shear.max())
+    if drift[-1] < 2.0:                                    # stopped before 2% roof drift
+        K0 = np.interp(0.05, drift, shear)/(0.05/100*H) if drift[-1] >= 0.05 else np.nan
+        V1 = np.interp(1.0, drift, shear) if drift[-1] >= 1.0 else np.nan
+        return _res(4, end_drift=drift[-1], Wt=Wt, Vpeak=shear.max(), V_end=shear[-1],
+                    ISD_end=float(isd[-1].max()), K0=K0, V1=V1)
     k = int(np.argmax(drift >= 2.0)) + 1
     d, s = drift[:k], shear[:k]
     post = shear[k-1:]
@@ -167,12 +170,14 @@ def run_frame3(frame, fc_cyl, fy, DL, k_conf=1.25, b_hard=0.01, eps_c0=0.002, co
 
 
 def run_frame3_safe(frame, *args, **kw):
-    r = run_frame3(frame, *args, **kw)
-    r['retried'] = 0
-    if r['reason'] != 0:
-        kw2 = dict(kw); kw2['dU'] = kw.get('dU', 0.0025) / 2
-        r = run_frame3(frame, *args, **kw2)
-        r['retried'] = 1
+    """Retry with smaller displacement steps (1, 1/2, 1/4, 1/10 of dU) until the run is valid."""
+    dU0 = kw.pop('dU', 0.0025)
+    r = None
+    for n, f in enumerate((1.0, 0.5, 0.25, 0.1)):
+        r = run_frame3(frame, *args, dU=dU0*f, **kw)
+        if r['reason'] == 0:
+            break
+    r['retried'] = n                                       # number of retries used (0 to 3)
     return r
 
 
@@ -200,10 +205,14 @@ def run_sobol3(scenario, N=256, fc=None, fy=None, cover_sd=8.0, tag=None):
     df = pd.DataFrame(out)
     for key, v in X.items():
         df[key] = v
+    m4 = df['reason'] == 4          # could not reach 2% roof drift: use last converged shear and drift
+    for col, src in (('V2', 'V_end'), ('V1', 'V_end'), ('ISD2', 'ISD_end')):
+        df.loc[m4 & df[col].isna(), col] = df.loc[m4 & df[col].isna(), src]
     os.makedirs('data', exist_ok=True)
     df.to_csv(f'data/sobol_{tag}_N{N}_samples.csv', index=False)
     print("  reason codes:", df['reason'].value_counts().sort_index().to_dict(),
-          "| retried:", int(df['retried'].sum()))
+          "| runs retried:", int((df['retried'] > 0).sum()),
+          "| assigned last converged values:", int(m4.sum()))
     rows = []
     for name in OUTPUTS:
         Y = df[name].values.astype(float)
