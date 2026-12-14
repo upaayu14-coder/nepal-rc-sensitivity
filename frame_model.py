@@ -13,11 +13,9 @@ SCENARIOS = {'A': dict(frame='A', fc=(15.7, 0.24), fy=(554.0, 0.047)),   # (mean
 PROBLEM = {'num_vars': 6, 'names': ['fc', 'fy', 'DL', 'k_conf', 'b_hard', 'cover'],
            'bounds': [[0, 1]] * 6}
 
-
 def lognorm_ppf(u, mean, cov):
     s = np.sqrt(np.log(1 + cov**2))
     return stats.lognorm.ppf(u, s=s, scale=mean / np.sqrt(1 + cov**2))
-
 
 def _column(frame, cover, scale):
     tie = 0.008
@@ -33,7 +31,6 @@ def _column(frame, cover, scale):
         bars = [(yc, yc, A16), (yc, -yc, A16), (-yc, yc, A16), (-yc, -yc, A16)]
     return b, h, tie, [(y, z, a*scale) for y, z, a in bars]
 
-
 def _beam(frame, scale):
     if frame == 'A':
         b, h, cover, tie = 0.23, 0.355, 0.025, 0.008
@@ -47,7 +44,6 @@ def _beam(frame, scale):
                 (-yt, -0.076, A16), (-yt, 0.076, A16)]
     return b, h, cover, tie, [(y, z, a*scale) for y, z, a in bars]
 
-
 def _fiber_section(tag, b, h, cover, tie, bars):
     y1, z1 = h/2, b/2
     cc = cover + tie/2
@@ -60,11 +56,9 @@ def _fiber_section(tag, b, h, cover, tie, bars):
     for y, z, a in bars:
         ops.fiber(y, z, a, 3)
 
-
 def _res(reason, end_drift=np.nan, post_bad=0, end_ratio=np.nan, K0=np.nan, V1=np.nan, V2=np.nan):
     return dict(K0=K0, V1=V1, V2=V2, end_drift=end_drift,
                 reason=reason, post_bad=post_bad, end_ratio=end_ratio)
-
 
 def run_frame(frame, fc_cyl, fy, DL, k_conf=1.25, b_hard=0.01, eps_c0=0.002, cover=0.04,
               LL=4.0, max_drift=0.04, dU=0.001, area_scale=None):
@@ -136,7 +130,6 @@ def run_frame(frame, fc_cyl, fy, DL, k_conf=1.25, b_hard=0.01, eps_c0=0.002, cov
                 K0=np.interp(0.05, d, s)/(0.05/100*H),
                 V1=np.interp(1.0, d, s), V2=np.interp(2.0, d, s))
 
-
 def run_frame_safe(frame, *args, **kw):
     r = run_frame(frame, *args, **kw)
     r['retried'] = 0
@@ -146,7 +139,6 @@ def run_frame_safe(frame, *args, **kw):
         r['retried'] = 1
     return r
 
-
 def make_inputs(U, fc, fy, cover_sd=8.0):
     """U in [0,1]^6 -> physical inputs. fc, fy = (mean MPa, CoV). Cover: truncated normal, mean 40 mm."""
     U = np.clip(U, 1e-6, 1 - 1e-6)
@@ -155,7 +147,6 @@ def make_inputs(U, fc, fy, cover_sd=8.0):
                 DL=stats.norm.ppf(U[:, 2], 25.0, 2.5),
                 k_conf=np.clip(stats.norm.ppf(U[:, 3], 1.25, 0.125), 1.0, None),
                 b_hard=0.005 + 0.015*U[:, 4], cover=cov_mm/1000.0)
-
 
 def run_sobol(scenario, N=1024, fc=None, fy=None, cover_sd=8.0, tag=None):
     from SALib.analyze import sobol
