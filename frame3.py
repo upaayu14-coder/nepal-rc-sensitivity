@@ -205,9 +205,11 @@ def run_sobol3(scenario, N=256, fc=None, fy=None, cover_sd=8.0, tag=None):
     df = pd.DataFrame(out)
     for key, v in X.items():
         df[key] = v
-    m4 = df['reason'] == 4          # could not reach 2% roof drift: use last converged shear and drift
-    for col, src in (('V2', 'V_end'), ('V1', 'V_end'), ('ISD2', 'ISD_end')):
-        df.loc[m4 & df[col].isna(), col] = df.loc[m4 & df[col].isna(), src]
+    m4 = df['reason'] == 4          # could not reach 2% roof drift
+    for col in ('V2', 'V1'):        # shear: last converged value
+        df.loc[m4 & df[col].isna(), col] = df.loc[m4 & df[col].isna(), 'V_end']
+    # inter-storey drift: last converged value scaled up to 2% roof drift (proportional extrapolation)
+    df.loc[m4, 'ISD2'] = df.loc[m4, 'ISD_end'] * 2.0 / df.loc[m4, 'end_drift']
     os.makedirs('data', exist_ok=True)
     df.to_csv(f'data/sobol_{tag}_N{N}_samples.csv', index=False)
     print("  reason codes:", df['reason'].value_counts().sort_index().to_dict(),
@@ -224,3 +226,26 @@ def run_sobol3(scenario, N=256, fc=None, fy=None, cover_sd=8.0, tag=None):
     res = pd.DataFrame(rows).round(3)
     res.to_csv(f'data/sobol_{tag}_N{N}_indices.csv', index=False)
     return df, res
+
+
+def recompute(tag, N):
+    """Recompute Sobol indices from a saved samples file, applying the current treatment of runs
+    that stopped before 2% roof drift (last converged shear; drift scaled to 2% roof drift).
+    Writes data/sobol_<tag>_N<N>_indices_final.csv. Needs a samples file written by run_sobol3."""
+    from SALib.analyze import sobol
+    df = pd.read_csv(f'data/sobol_{tag}_N{N}_samples.csv')
+    m4 = df['reason'] == 4
+    for col in ('V2', 'V1'):
+        df.loc[m4 & df[col].isna(), col] = df.loc[m4 & df[col].isna(), 'V_end']
+    df.loc[m4, 'ISD2'] = df.loc[m4, 'ISD_end'] * 2.0 / df.loc[m4, 'end_drift']
+    rows = []
+    for name in OUTPUTS:
+        Y = df[name].values.astype(float)
+        Y = np.where(np.isnan(Y), np.nanmean(Y), Y)
+        Si = sobol.analyze(PROBLEM, Y, calc_second_order=False, print_to_console=False)
+        for j, v in enumerate(PROBLEM['names']):
+            rows.append(dict(output=name, input=v, S1=Si['S1'][j], S1_conf=Si['S1_conf'][j],
+                             ST=Si['ST'][j], ST_conf=Si['ST_conf'][j]))
+    res = pd.DataFrame(rows).round(3)
+    res.to_csv(f'data/sobol_{tag}_N{N}_indices_final.csv', index=False)
+    return res
