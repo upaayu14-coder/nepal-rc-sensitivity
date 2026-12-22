@@ -1,5 +1,7 @@
 # nepal-rc-sensitivity
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25523491.svg)](https://doi.org/10.5281/zenodo.25523491)
+
 Open, reproducible code and data for the global sensitivity analysis of Nepali reinforced-concrete (RC) frames designed to **NBC 205:1994** and **NBC 205:2012**.
 
 The repository contains fibre-based OpenSeesPy models, the Sobol sampling and analysis workflow, and the complete outputs of the nonlinear pushover runs reported in the accompanying manuscript. It is intended both to reproduce the paper and to give students and researchers a reusable starting point for RC frame modelling in Nepal.
@@ -154,13 +156,14 @@ If you use this code or data, please cite the repository and the accompanying ma
   author       = {Upadhyay, Aayush},
   title        = {nepal-rc-sensitivity: Global sensitivity analysis of Nepali RC frames},
   year         = {2026},
-  publisher    = {GitHub},
-  howpublished = {\url{https://github.com/upaayu14-coder/nepal-rc-sensitivity}},
-  note         = {MIT License}
+  publisher    = {Zenodo},
+  version      = {v1.0.2},
+  doi          = {10.5281/zenodo.25523491},
+  url          = {https://doi.org/10.5281/zenodo.25523491}
 }
 ```
 
-The manuscript is in preparation; update this section with the journal DOI when it is published. A `CITATION.cff` file is included for GitHub's citation button.
+The archived release is on Zenodo: concept DOI `10.5281/zenodo.25523491` (all versions), v1.0.2 DOI `10.5281/zenodo.25523492`. The manuscript is in preparation; update this section with the journal DOI when it is published. A `CITATION.cff` file is included for GitHub's citation button.
 
 ## License
 
