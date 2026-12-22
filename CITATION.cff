@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "nepal-rc-sensitivity: Global sensitivity analysis of Nepali RC frames"
+abstract: >-
+  Open, reproducible OpenSeesPy and SALib workflow for the global sensitivity
+  analysis of two-bay, three-storey reinforced-concrete frames designed to
+  NBC 205:1994 and NBC 205:2012. The repository includes the frame models,
+  input distributions, pushover analyses, Sobol indices and robustness runs
+  reported in the accompanying manuscript.
+authors:
+  - family-names: Upadhyay
+    given-names: Aayush
+repository-code: "https://github.com/upaayu14-coder/nepal-rc-sensitivity"
+url: "https://github.com/upaayu14-coder/nepal-rc-sensitivity"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-22
+keywords:
+  - OpenSeesPy
+  - Sobol sensitivity analysis
+  - reinforced concrete frames
+  - NBC 205
+  - Nepal
+  - earthquake engineering
+  - pushover analysis
